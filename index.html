@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYS://DIAG — IT Support Troubleshooting Protocol</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        /* ═══════════════════════════════════════════
+           CYBERCORE THEME — ROOT VARIABLES
+           ═══════════════════════════════════════════ */
+        :root {
+            --bg-void: #020408;
+            --bg-abyss: #050a12;
+            --bg-panel: #0a0f1a;
+            --bg-panel-alt: #0d1525;
+            --bg-surface: #101b2e;
+            --bg-terminal: #030810;
+            --neon-green: #00ff41;
+            --neon-green-dim: #00cc33;
+            --neon-green-glow: rgba(0, 255, 65, 0.15);
+            --neon-green-mid: rgba(0, 255, 65, 0.5);
+            --neon-cyan: #00e5ff;
+            --neon-cyan-dim: #00b8d4;
+            --neon-cyan-glow: rgba(0, 229, 255, 0.12);
+            --neon-magenta: #ff00ff;
+            --neon-magenta-glow: rgba(255, 0, 255, 0.1);
+            --neon-amber: #ffae00;
+            --neon-red: #ff003c;
+            --text-bright: #e0ffe0;
+            --text-normal: #b0d0b0;
+            --text-dim: #4a7a4a;
+            --text-matrix: #003b00;
+            --border-grid: rgba(0, 255, 65, 0.08);
+            --border-active: rgba(0, 255, 65, 0.35);
+            --border-cyan: rgba(0, 229, 255, 0.25);
+            --glow-green: 0 0 10px rgba(0, 255, 65, 0.4), 0 0 40px rgba(0, 255, 65, 0.1);
+            --glow-cyan: 0 0 10px rgba(0, 229, 255, 0.4), 0 0 40px rgba(0, 229, 255, 0.1);
+            --glow-magenta: 0 0 10px rgba(255, 0, 255, 0.3), 0 0 40px rgba(255, 0, 255, 0.08);
+            --radius-xs: 4px;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'JetBrains Mono', 'Share Tech Mono', 'Courier New', monospace;
+            background: var(--bg-void);
+            color: var(--text-normal);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ═══ CRT OVERLAY ═══ */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0) 0px,
+                rgba(0, 0, 0, 0) 1px,
+                rgba(0, 255, 65, 0.015) 1px,
+                rgba(0, 255, 65, 0.015) 2px
+            );
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* ═══ VIGNETTE ═══ */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.6) 100%);
+            pointer-events: none;
+            z-index: 9998;
+        }
+
+        /* ═══ MATRIX RAIN CANVAS ═══ */
+        #matrix-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            opacity: 0.06;
+        }
+
+        /* ═══ BOOT SEQUENCE OVERLAY ═══ */
+        #boot-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-void);
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 10% 15%;
+            transition: opacity 0.8s ease;
+        }
+
+        #boot-overlay.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #boot-text {
+            color: var(--neon-green);
+            font-size: 0.82rem;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            text-shadow: var(--glow-green);
+        }
+
+        #boot-text .boot-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 14px;
+            background: var(--neon-green);
+            animation: blink-cursor 0.5s step-end infinite;
+            vertical-align: middle;
+            margin-left: 2px;
+        }
+
+        @keyframes blink-cursor {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* ═══ SCANLINE ANIMATION ═══ */
+        .scanline-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.08), transparent);
+            z-index: 9997;
+            animation: scanline-move 6s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes scanline-move {
+            0% { top: -3px; }
+            100% { top: 100vh; }
+        }
+
+        /* ═══ HEADER ═══ */
+        header {
+            background: linear-gradient(180deg, rgba(0, 255, 65, 0.04) 0%, var(--bg-abyss) 100%);
+            border-bottom: 1px solid var(--border-grid);
+            padding: 0 1.5rem;
+            height: 56px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 500;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .header-skull {
+            font-size: 1.1rem;
+            color: var(--neon-green);
+            text-shadow: var(--glow-green);
+            animation: flicker 4s ease-in-out infinite;
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            92% { opacity: 1; }
+            93% { opacity: 0.4; }
+            94% { opacity: 1; }
+            96% { opacity: 0.6; }
+            97% { opacity: 1; }
+        }
+
+        .header-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--neon-green);
+            text-shadow: var(--glow-green);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            position: relative;
+        }
+
+        /* ═══ GLITCH EFFECT ═══ */
+        .glitch-text {
+            position: relative;
+        }
+
+        .glitch-text::before,
+        .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glitch-text::before {
+            color: var(--neon-cyan);
+            z-index: -1;
+            animation: glitch-1 3s infinite linear alternate-reverse;
+            clip-path: polygon(0 0, 100% 0, 100% 33%, 0 33%);
+        }
+
+        .glitch-text::after {
+            color: var(--neon-magenta);
+            z-index: -2;
+            animation: glitch-2 2s infinite linear alternate-reverse;
+            clip-path: polygon(0 67%, 100% 67%, 100% 100%, 0 100%);
+        }
+
+        @keyframes glitch-1 {
+            0%, 90%, 100% { transform: translate(0); }
+            92% { transform: translate(-3px, -1px); }
+            94% { transform: translate(3px, 1px); }
+            96% { transform: translate(-1px, 2px); }
+        }
+
+        @keyframes glitch-2 {
+            0%, 88%, 100% { transform: translate(0); }
+            90% { transform: translate(2px, 1px); }
+            93% { transform: translate(-2px, -1px); }
+            95% { transform: translate(3px, 0px); }
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .header-stat {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .header-stat .val {
+            color: var(--neon-cyan);
+            text-shadow: var(--glow-cyan);
+        }
+
+        .header-stat .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--neon-green);
+            box-shadow: var(--glow-green);
+            animation: pulse-dot 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .header-clock {
+            font-size: 0.7rem;
+            color: var(--neon-amber);
+            text-shadow: 0 0 8px rgba(255, 174, 0, 0.4);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ═══ MANTRA / PROTOCOL BAR ═══ */
+        .protocol-bar {
+            background: linear-gradient(90deg, rgba(0, 255, 65, 0.03), rgba(0, 229, 255, 0.03), rgba(255, 0, 255, 0.02));
+            border-left: 2px solid var(--neon-green);
+            border-right: 1px solid var(--border-grid);
+            border-bottom: 1px solid var(--border-grid);
+            margin: 0 1.5rem;
+            padding: 0.5rem 1rem;
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            overflow: hidden;
+        }
+
+        .protocol-label {
+            color: var(--neon-green);
+            text-transform: uppercase;
+            font-weight: 700;
+            font-size: 0.65rem;
+            letter-spacing: 0.12em;
+            white-space: nowrap;
+            text-shadow: var(--glow-green);
+        }
+
+        .protocol-steps {
+            display: flex;
+            gap: 0.15rem;
+            flex-shrink: 0;
+        }
+
+        .protocol-steps span {
+            color: var(--text-dim);
+            white-space: nowrap;
+        }
+
+        .protocol-steps .arrow {
+            color: var(--neon-cyan);
+            margin: 0 0.15rem;
+        }
+
+        /* ═══ SCROLLING DATA TICKER ═══ */
+        .data-ticker {
+            margin: 0.5rem 1.5rem 0;
+            overflow: hidden;
+            height: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .ticker-track {
+            display: flex;
+            gap: 2.5rem;
+            animation: ticker-scroll 45s linear infinite;
+            white-space: nowrap;
+            font-size: 0.6rem;
+            color: var(--text-matrix);
+            letter-spacing: 0.05em;
+        }
+
+        @keyframes ticker-scroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* ═══ MAIN LAYOUT ═══ */
+        .main-container {
+            display: grid;
+            grid-template-columns: 280px 1fr 340px;
+            gap: 1rem;
+            padding: 1rem 1.5rem 1.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ═══ SIDEBAR ═══ */
+        .sidebar {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-grid);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem;
+            height: max-content;
+            position: sticky;
+            top: 64px;
+            box-shadow: inset 0 0 30px rgba(0, 255, 65, 0.02);
+        }
+
+        .sidebar::before {
+            content: 'TARGET SELECTION';
+            display: block;
+            font-size: 0.58rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-dim);
+            margin-bottom: 0.6rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-grid);
+            font-weight: 700;
+        }
+
+        .issue-btn {
+            width: 100%;
+            text-align: left;
+            padding: 0.55rem 0.7rem;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-normal);
+            border-radius: var(--radius-xs);
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 400;
+            font-family: 'JetBrains Mono', monospace;
+            transition: all 0.15s ease;
+            margin-bottom: 0.15rem;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            position: relative;
+        }
+
+        .issue-btn:hover {
+            background: rgba(0, 255, 65, 0.04);
+            border-color: var(--border-grid);
+            color: var(--text-bright);
+        }
+
+        .issue-btn.active {
+            background: rgba(0, 255, 65, 0.08);
+            border-color: var(--border-active);
+            color: var(--neon-green);
+            text-shadow: 0 0 8px rgba(0, 255, 65, 0.3);
+            font-weight: 600;
+        }
+
+        .issue-btn.active::before {
+            content: '';
+            position: absolute;
+            left: -0.75rem;
+            top: 15%;
+            bottom: 15%;
+            width: 2px;
+            background: var(--neon-green);
+            box-shadow: var(--glow-green);
+        }
+
+        .issue-icon {
+            width: 22px;
+            height: 22px;
+            text-align: center;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        /* ═══ HEX DUMP PANEL (decorative) ═══ */
+        .hex-dump {
+            margin-top: 0.75rem;
+            padding-top: 0.6rem;
+            border-top: 1px solid var(--border-grid);
+            font-size: 0.55rem;
+            color: var(--text-matrix);
+            line-height: 1.55;
+            max-height: 120px;
+            overflow: hidden;
+            font-family: 'Share Tech Mono', monospace;
+            text-overflow: ellipsis;
+        }
+
+        .hex-dump .addr {
+            color: var(--neon-cyan);
+            opacity: 0.3;
+        }
+
+        .hex-dump .highlight {
+            color: var(--neon-green);
+            opacity: 0.5;
+        }
+
+        /* ═══ CONTENT AREA ═══ */
+        .content-area {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-grid);
+            border-radius: var(--radius-sm);
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            box-shadow: inset 0 0 40px rgba(0, 255, 65, 0.015);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Corner decorations */
+        .content-area::before,
+        .content-area::after {
+            content: '';
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-color: var(--neon-green);
+            border-style: solid;
+            opacity: 0.3;
+        }
+
+        .content-area::before {
+            top: 4px;
+            left: 4px;
+            border-width: 1px 0 0 1px;
+        }
+
+        .content-area::after {
+            bottom: 4px;
+            right: 4px;
+            border-width: 0 1px 1px 0;
+        }
+
+        .step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-grid);
+        }
+
+        .step-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--neon-green);
+            text-shadow: var(--glow-green);
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        .step-desc {
+            color: var(--text-dim);
+            font-size: 0.72rem;
+            margin-top: 0.3rem;
+            line-height: 1.6;
+        }
+
+        .step-badge {
+            padding: 0.25rem 0.5rem;
+            background: var(--bg-terminal);
+            border: 1px solid var(--border-grid);
+            border-radius: var(--radius-xs);
+            font-size: 0.62rem;
+            font-weight: 600;
+            color: var(--neon-cyan);
+            text-shadow: var(--glow-cyan);
+            white-space: nowrap;
+            flex-shrink: 0;
+            letter-spacing: 0.05em;
+        }
+
+        /* ═══ PROGRESS ═══ */
+        .progress-section {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.62rem;
+            color: var(--text-dim);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .progress-percent {
+            color: var(--neon-green);
+            font-weight: 700;
+            text-shadow: var(--glow-green);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 4px;
+            background: var(--bg-terminal);
+            border: 1px solid var(--border-grid);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--neon-green);
+            border-radius: 1px;
+            transition: width 0.4s ease;
+            box-shadow: var(--glow-green);
+            position: relative;
+        }
+
+        .progress-fill.complete {
+            background: var(--neon-cyan);
+            box-shadow: var(--glow-cyan);
+        }
+
+        /* ═══ CHECKLIST ═══ */
+        .checklist {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.65rem 0.75rem;
+            background: rgba(0, 255, 65, 0.015);
+            border: 1px solid var(--border-grid);
+            border-radius: var(--radius-xs);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .checklist-item:hover {
+            background: rgba(0, 255, 65, 0.04);
+            border-color: rgba(0, 255, 65, 0.15);
+            transform: translateX(2px);
+        }
+
+        .checklist-item.completed {
+            background: rgba(0, 255, 65, 0.05);
+            border-color: rgba(0, 255, 65, 0.2);
+        }
+
+        .step-num {
+            width: 22px;
+            height: 22px;
+            background: var(--bg-terminal);
+            border: 1px solid var(--border-grid);
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.62rem;
+            font-weight: 700;
+            color: var(--text-dim);
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .checklist-item.completed .step-num {
+            background: var(--neon-green);
+            border-color: var(--neon-green);
+            color: var(--bg-void);
+            text-shadow: none;
+            box-shadow: var(--glow-green);
+        }
+
+        .checklist-item.completed .step-num .num-text {
+            display: none;
+        }
+
+        .checklist-item.completed .step-num::after {
+            content: '\2713';
+            font-size: 0.7rem;
+            color: var(--bg-void);
+        }
+
+        .custom-checkbox { display: none; }
+
+        .checklist-item label {
+            font-size: 0.75rem;
+            color: var(--text-normal);
+            line-height: 1.5;
+            cursor: pointer;
+            flex: 1;
+            transition: all 0.3s ease;
+        }
+
+        .checklist-item.completed label {
+            text-decoration: line-through;
+            color: var(--text-dim);
+        }
+
+        /* ═══ COMMANDS SECTION ═══ */
+        .commands-box {
+            background: var(--bg-terminal);
+            border: 1px solid var(--border-grid);
+            border-radius: var(--radius-xs);
+            overflow: hidden;
+        }
+
+        .commands-header {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.5rem 0.75rem;
+            background: rgba(0, 255, 65, 0.03);
+            border-bottom: 1px solid var(--border-grid);
+        }
+
+        .terminal-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .terminal-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .terminal-dots span:nth-child(1) { background: var(--neon-red); box-shadow: 0 0 6px rgba(255, 0, 60, 0.4); }
+        .terminal-dots span:nth-child(2) { background: var(--neon-amber); box-shadow: 0 0 6px rgba(255, 174, 0, 0.4); }
+        .terminal-dots span:nth-child(3) { background: var(--neon-green); box-shadow: 0 0 6px rgba(0, 255, 65, 0.4); }
+
+        .commands-header h3 {
+            font-size: 0.68rem;
+            color: var(--neon-green);
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            text-shadow: var(--glow-green);
+        }
+
+        .cmd-hint {
+            margin-left: auto;
+            font-size: 0.55rem;
+            color: var(--text-matrix);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .cmd-chips-container {
+            padding: 0.6rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+
+        .cmd-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            background: var(--bg-panel);
+            padding: 0.35rem 0.6rem;
+            border-radius: 3px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--neon-green);
+            border: 1px solid var(--border-grid);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .cmd-chip .prompt-prefix {
+            color: var(--text-dim);
+        }
+
+        .cmd-chip:hover {
+            border-color: var(--neon-cyan);
+            background: rgba(0, 229, 255, 0.06);
+            box-shadow: var(--glow-cyan);
+            transform: translateY(-1px);
+        }
+
+        .cmd-chip.copied {
+            border-color: var(--neon-green);
+            background: rgba(0, 255, 65, 0.1);
+            box-shadow: var(--glow-green);
+        }
+
+        /* ═══ DOC PANEL ═══ */
+        .doc-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-grid);
+            border-radius: var(--radius-sm);
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            position: sticky;
+            top: 64px;
+            max-height: calc(100vh - 80px);
+            box-shadow: inset 0 0 30px rgba(0, 229, 255, 0.02);
+        }
+
+        .doc-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .doc-panel-title {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            text-shadow: var(--glow-cyan);
+        }
+
+        .live-tag {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.55rem;
+            font-weight: 600;
+            color: var(--neon-green);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .live-dot {
+            width: 5px;
+            height: 5px;
+            background: var(--neon-green);
+            border-radius: 50%;
+            box-shadow: var(--glow-green);
+            animation: pulse-dot 1s ease-in-out infinite;
+        }
+
+        .doc-desc {
+            font-size: 0.62rem;
+            color: var(--text-matrix);
+            line-height: 1.6;
+        }
+
+        /* ═══ NETWORK LOG PANEL ═══ */
+        .network-log {
+            font-size: 0.55rem;
+            color: var(--text-matrix);
+            line-height: 1.6;
+            max-height: 60px;
+            overflow: hidden;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border-grid);
+        }
+
+        .net-line {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .net-time {
+            color: var(--text-dim);
+            opacity: 0.5;
+        }
+
+        .net-type {
+            color: var(--neon-cyan);
+            opacity: 0.4;
+        }
+
+        .net-data {
+            color: var(--neon-green);
+            opacity: 0.3;
+        }
+
+        .ticket-textarea {
+            width: 100%;
+            flex: 1;
+            min-height: 160px;
+            background: var(--bg-terminal);
+            border: 1px solid var(--border-grid);
+            border-radius: var(--radius-xs);
+            color: var(--neon-green-dim);
+            padding: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            line-height: 1.7;
+            resize: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .ticket-textarea:focus {
+            outline: none;
+            border-color: var(--border-active);
+            box-shadow: 0 0 0 2px rgba(0, 255, 65, 0.08);
+        }
+
+        .doc-actions {
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        .action-btn {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            padding: 0.55rem 0.75rem;
+            border: none;
+            border-radius: var(--radius-xs);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .btn-primary {
+            background: rgba(0, 255, 65, 0.1);
+            color: var(--neon-green);
+            border: 1px solid rgba(0, 255, 65, 0.3);
+            text-shadow: var(--glow-green);
+        }
+
+        .btn-primary:hover {
+            background: rgba(0, 255, 65, 0.18);
+            box-shadow: var(--glow-green);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: rgba(0, 229, 255, 0.06);
+            color: var(--neon-cyan-dim);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            text-shadow: var(--glow-cyan);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 229, 255, 0.12);
+            box-shadow: var(--glow-cyan);
+        }
+
+        /* ═══ TOAST ═══ */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--bg-panel);
+            color: var(--neon-green);
+            padding: 0.6rem 1rem;
+            border-radius: var(--radius-xs);
+            font-size: 0.72rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            border: 1px solid var(--border-active);
+            box-shadow: var(--glow-green);
+            transform: translateY(80px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 9000;
+            text-shadow: var(--glow-green);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* ═══ SCROLLBAR ═══ */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: var(--bg-void); }
+        ::-webkit-scrollbar-thumb { background: var(--border-active); border-radius: 2px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-green-dim); }
+
+        /* ═══ ANIMATIONS ═══ */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .checklist-item {
+            animation: fadeInUp 0.25s ease forwards;
+            opacity: 0;
+        }
+        .checklist-item:nth-child(1) { animation-delay: 0.03s; }
+        .checklist-item:nth-child(2) { animation-delay: 0.06s; }
+        .checklist-item:nth-child(3) { animation-delay: 0.09s; }
+        .checklist-item:nth-child(4) { animation-delay: 0.12s; }
+        .checklist-item:nth-child(5) { animation-delay: 0.15s; }
+        .checklist-item:nth-child(6) { animation-delay: 0.18s; }
+        .checklist-item:nth-child(7) { animation-delay: 0.21s; }
+        .checklist-item:nth-child(8) { animation-delay: 0.24s; }
+        .checklist-item:nth-child(9) { animation-delay: 0.27s; }
+        .checklist-item:nth-child(10) { animation-delay: 0.30s; }
+
+        /* ═══ RESPONSIVE ═══ */
+        @media (max-width: 1100px) {
+            .main-container {
+                grid-template-columns: 240px 1fr 300px;
+                gap: 0.75rem;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+            .sidebar, .doc-panel { position: static; max-height: none; }
+        }
+
+        /* ═══ STATUS BAR (BOTTOM) ═══ */
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 24px;
+            background: var(--bg-abyss);
+            border-top: 1px solid var(--border-grid);
+            display: flex;
+            align-items: center;
+            padding: 0 1rem;
+            gap: 1.5rem;
+            z-index: 500;
+            font-size: 0.58rem;
+            color: var(--text-dim);
+            letter-spacing: 0.04em;
+        }
+
+        .status-bar .sb-item {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .status-bar .sb-val {
+            color: var(--neon-green);
+            opacity: 0.7;
+        }
+
+        .status-bar .sb-warn {
+            color: var(--neon-amber);
+            opacity: 0.7;
+        }
+
+        .status-bar .sb-sep {
+            width: 1px;
+            height: 12px;
+            background: var(--border-grid);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BOOT SEQUENCE -->
+    <div id="boot-overlay">
+        <div id="boot-text"></div>
+    </div>
+
+    <!-- MATRIX RAIN -->
+    <canvas id="matrix-bg"></canvas>
+
+    <!-- SCANLINE -->
+    <div class="scanline-bar"></div>
+
+    <!-- HEADER -->
+    <header>
+        <div class="header-left">
+            <span class="header-skull">&#9760;</span>
+            <span class="header-title glitch-text" data-text="SYS://DIAG v4.2.1">SYS://DIAG v4.2.1</span>
+        </div>
+        <div class="header-right">
+            <div class="header-stat">
+                <span class="dot"></span>
+                <span class="val">LINK</span>
+                <span>ACTIVE</span>
+            </div>
+            <div class="header-stat">
+                <span>PKT:</span>
+                <span class="val" id="pkt-counter">0</span>
+            </div>
+            <div class="header-stat">
+                <span>THR:</span>
+                <span class="val" id="thr-counter">0</span>
+            </div>
+            <div class="header-clock" id="header-clock">00:00:00</div>
+        </div>
+    </header>
+
+    <!-- PROTOCOL BAR -->
+    <div class="protocol-bar">
+        <span class="protocol-label">Protocol:</span>
+        <div class="protocol-steps">
+            <span>ID</span><span class="arrow">&#10140;</span>
+            <span>QUERY</span><span class="arrow">&#10140;</span>
+            <span>TRACE</span><span class="arrow">&#10140;</span>
+            <span>DIAG</span><span class="arrow">&#10140;</span>
+            <span>FIX</span><span class="arrow">&#10140;</span>
+            <span>VERIFY</span><span class="arrow">&#10140;</span>
+            <span>LOG</span>
+        </div>
+    </div>
+
+    <!-- DATA TICKER -->
+    <div class="data-ticker">
+        <div class="ticker-track" id="ticker-track"></div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main-container" style="margin-bottom: 24px;">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div id="issue-list"></div>
+            <div class="hex-dump" id="hex-dump"></div>
+        </div>
+
+        <!-- Content -->
+        <div class="content-area">
+            <div class="step-header">
+                <div>
+                    <div class="step-title" id="current-title">// AWAITING TARGET</div>
+                    <div class="step-desc" id="current-desc">Select a diagnostic module from the target panel.</div>
+                </div>
+                <div class="step-badge" id="step-badge">0 / 0</div>
+            </div>
+
+            <div class="progress-section">
+                <div class="progress-info">
+                    <span>Resolution Vector</span>
+                    <span class="progress-percent" id="progress-percent">0%</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progress-bar"></div>
+                </div>
+            </div>
+
+            <ul class="checklist" id="checklist"></ul>
+
+            <div class="commands-box" id="commands-section" style="display: none;">
+                <div class="commands-header">
+                    <div class="terminal-dots"><span></span><span></span><span></span></div>
+                    <h3>cmd.exe</h3>
+                    <span class="cmd-hint">click to copy</span>
+                </div>
+                <div class="cmd-chips-container" id="command-chips"></div>
+            </div>
+        </div>
+
+        <!-- Ticket Panel -->
+        <div class="doc-panel">
+            <div class="doc-panel-header">
+                <div class="doc-panel-title">&#9656; Incident Log</div>
+                <div class="live-tag">
+                    <span class="live-dot"></span>
+                    REC
+                </div>
+            </div>
+            <div class="network-log" id="network-log"></div>
+            <textarea id="ticket-notes" class="ticket-textarea" readonly></textarea>
+            <div class="doc-actions">
+                <button class="action-btn btn-primary" onclick="copyNotes()">&#9112; Export</button>
+                <button class="action-btn btn-secondary" onclick="resetIssue()">&#8635; Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STATUS BAR -->
+    <div class="status-bar">
+        <div class="sb-item">SYS://DIAG <span class="sb-val">v4.2.1</span></div>
+        <div class="sb-sep"></div>
+        <div class="sb-item">MEM: <span class="sb-val" id="sb-mem">0.00 GB</span></div>
+        <div class="sb-sep"></div>
+        <div class="sb-item">CPU: <span class="sb-val" id="sb-cpu">0%</span></div>
+        <div class="sb-sep"></div>
+        <div class="sb-item">NET: <span class="sb-val" id="sb-net">0.0 KB/s</span></div>
+        <div class="sb-sep"></div>
+        <div class="sb-item">SESSION: <span class="sb-val" id="sb-session">0x0000</span></div>
+        <div class="sb-sep"></div>
+        <div class="sb-item" style="margin-left:auto;">THREAT LVL: <span class="sb-warn" id="sb-threat">LOW</span></div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast">
+        <span>&#9656;</span>
+        <span id="toast-msg">COPIED</span>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════
+        // TROUBLESHOOTING DATA
+        // ═══════════════════════════════════════════
+        const troubleshootingData = [
+            {
+                id: "power", title: "Computer Not Turning On", icon: "&#9889;",
+                desc: "Trace power delivery from outlet to motherboard. Eliminate each node sequentially.",
+                steps: [
+                    "Verify AC outlet power delivery with a multimeter or secondary device.",
+                    "Inspect and reseat the power cable at the PSU and wall outlet.",
+                    "Test the hardware power button and front-panel connector.",
+                    "Check SMPS / charger LED indicators for standby power confirmation.",
+                    "Disconnect all peripherals: USB, HDMI, audio — retry power-on.",
+                    "Perform a hard power drain: hold power button 30 seconds with cable removed.",
+                    "Hardware Failure: Escalate to Level 2 Hardware Diagnostics Team."
+                ],
+                commands: []
+            },
+            {
+                id: "internet", title: "No Internet Connection", icon: "&#127760;",
+                desc: "Isolate failure between local interface, gateway, and upstream routing.",
+                steps: [
+                    "Verify physical Ethernet link LEDs or Wi-Fi adapter status in adapter settings.",
+                    "Run ipconfig to confirm DHCP lease and valid IP assignment.",
+                    "Ping the default gateway to verify Layer 2/3 local router connectivity.",
+                    "Ping 8.8.8.8 (Google DNS) to test public internet routing.",
+                    "Run tracert 8.8.8.8 to identify the hop where packets are dropped.",
+                    "Disable and re-enable the network adapter via ncpa.cpl.",
+                    "Restart the local router / access point and re-test connectivity.",
+                    "Escalate to Network Operations if external routing failure confirmed."
+                ],
+                commands: ["ipconfig", "ipconfig /all", "ipconfig /release", "ipconfig /renew", "ping 8.8.8.8", "ping google.com", "tracert 8.8.8.8", "netsh winsock reset", "netsh int ip reset", "netstat -ano", "nslookup google.com", "arp -a", "route print"]
+            },
+            {
+                id: "printer", title: "Printer Not Printing", icon: "&#128424;",
+                desc: "Flush spooler, verify physical media, and reseat driver stack.",
+                steps: [
+                    "Confirm printer power-on state and check panel for error codes.",
+                    "Verify USB cable seating or network IP reachability (ping printer IP).",
+                    "Inspect paper tray, toner/ink levels, and paper path for jams.",
+                    "Cancel all pending jobs and clear the print spooler queue.",
+                    "Restart the Print Spooler service via services.msc or command line.",
+                    "Remove and reinstall the printer driver; apply latest version."
+                ],
+                commands: ["net stop spooler", "net start spooler", "printmanagement.msc", "sc query spooler"]
+            },
+            {
+                id: "performance", title: "Computer Running Slow", icon: "&#128187;",
+                desc: "Profile CPU, memory, disk I/O, and identify resource-hogging processes.",
+                steps: [
+                    "Launch Task Manager (Ctrl+Shift+Esc) — sort by CPU and Memory columns.",
+                    "Document top 5 processes by resource consumption percentage.",
+                    "Kill unresponsive or unnecessary high-consumption processes.",
+                    "Audit and disable unnecessary Startup programs via Task Manager or msconfig.",
+                    "Launch Disk Cleanup (cleanmgr) and clear temp files, prefetch, recycle bin.",
+                    "Run a full antivirus/antimalware scan (Windows Defender or endpoint tool).",
+                    "Restart the system and re-benchmark; recommend RAM/SSD upgrade if needed."
+                ],
+                commands: ["tasklist /FI \"STATUS eq NOT RESPONDING\"", "taskkill /F /PID <pid>", "taskkill /F /IM <name>", "cleanmgr", "wmic cpu get loadpercentage", "systeminfo", "wmic logicaldisk get size,freespace,caption"]
+            },
+            {
+                id: "password", title: "Forgot Windows Password", icon: "&#128274;",
+                desc: "Verify identity via security protocol before executing AD password reset.",
+                steps: [
+                    "Verify caller identity per company security procedure (security questions, manager callback).",
+                    "Open Active Directory Users and Computers (dsa.msc) — locate the user object.",
+                    "Right-click user > Reset Password. Set a temporary credential.",
+                    "Enable 'User must change password at next logon' flag.",
+                    "Instruct user to log in with temp credentials and set a new password.",
+                    "Verify successful sign-in and confirm account is not locked."
+                ],
+                commands: ["gpupdate /force", "dsa.msc"]
+            },
+            {
+                id: "bsod", title: "Blue Screen (BSOD)", icon: "&#128308;",
+                desc: "Capture stop code, analyze crash dump, and repair system integrity.",
+                steps: [
+                    "Record the BSOD stop code (e.g. IRQL_NOT_LESS_OR_EQUAL) and driver module referenced.",
+                    "If recurring, boot into Safe Mode (F8 or Shift+Restart > Advanced Options).",
+                    "Open Device Manager — update or rollback the driver referenced in the stop code.",
+                    "Run System File Checker to repair corrupted system files.",
+                    "Run DISM to restore the Windows component store from Windows Update.",
+                    "Schedule a RAM test via Windows Memory Diagnostic (mdsched.exe).",
+                    "Run chkdsk /f /r to scan and repair disk filesystem corruption.",
+                    "If unresolved, perform System Restore to the last known good configuration."
+                ],
+                commands: ["sfc /scannow", "DISM /Online /Cleanup-Image /RestoreHealth", "chkdsk /f /r", "mdsched.exe", "wercon.exe", "dxdiag"]
+            },
+            {
+                id: "outlook", title: "Outlook Not Working", icon: "&#9993;",
+                desc: "Diagnose MAPI/Exchange connectivity and client profile corruption.",
+                steps: [
+                    "Confirm the workstation has a functional internet connection.",
+                    "Fully close Outlook (Task Manager > End Process tree) and relaunch.",
+                    "Check mailbox size against quota limits in Outlook > File > Account Settings.",
+                    "Repair the Outlook profile: Control Panel > Mail > Show Profiles > Repair.",
+                    "Test mailbox access via OWA (https://outlook.office.com) to isolate client vs server.",
+                    "Verify Exchange server health with the messaging team; check for maintenance windows."
+                ],
+                commands: ["outlook /safe", "Control.exe mmsys.cpl"]
+            },
+            {
+                id: "shared-folder", title: "Shared Folder Access Denied", icon: "&#128193;",
+                desc: "Audit NTFS/Share permissions, group membership, and DNS resolution.",
+                steps: [
+                    "Confirm the user is on the corporate network or connected via VPN.",
+                    "Test file server reachability: ping the server hostname and resolve DNS.",
+                    "Inspect both NTFS (Security tab) and Share permissions on the target folder.",
+                    "Verify the user's security group membership in Active Directory (dsa.msc).",
+                    "Force a Group Policy update on the client machine.",
+                    "Attempt access with a known-good test account to isolate user vs resource issue."
+                ],
+                commands: ["gpupdate /force", "net use", "net share", "icacls", "net session"]
+            },
+            {
+                id: "wifi", title: "Wi-Fi Not Connecting", icon: "&#128246;",
+                desc: "Reset wireless stack, re-authenticate, and rule out driver issues.",
+                steps: [
+                    "Verify Wi-Fi hardware toggle is ON (physical switch or Fn key combination).",
+                    "Open ncpa.cpl — disable the wireless adapter, wait 10s, re-enable.",
+                    "Forget the saved network profile and reconnect with credentials manually.",
+                    "Check for updated wireless drivers via Device Manager or vendor website.",
+                    "Power cycle the wireless router / access point (30s off, 30s on).",
+                    "Test with a secondary device to rule out client-specific or AP-wide failure."
+                ],
+                commands: ["netsh wlan show profiles", "netsh wlan show networks mode=bssid", "netsh winsock reset", "netsh wlan disconnect", "netsh wlan connect name=<SSID>", "netsh wlan show drivers"]
+            },
+            {
+                id: "frozen", title: "System Frozen / Unresponsive", icon: "&#9208;",
+                desc: "Kill hung processes, force reboot, and analyze crash logs post-mortem.",
+                steps: [
+                    "Wait 30-60 seconds — the thread scheduler may recover automatically.",
+                    "Press Ctrl+Shift+Esc to launch Task Manager; identify and kill the hung process.",
+                    "If Task Manager won't open, try Ctrl+Alt+Del to trigger the security screen.",
+                    "If the entire system is locked, perform a hard power-cycle (hold power 5+ seconds).",
+                    "After reboot, open Event Viewer (eventvwr.msc) and filter System log for Critical/Error events."
+                ],
+                commands: ["eventvwr.msc", "tasklist", "taskkill /F /IM <process_name>", "wmic process where \"status='not responding'\" get name,processid"]
+            }
+        ];
+
+        let currentIssueIndex = 0;
+        let completedSteps = new Set();
+
+        // ═══════════════════════════════════════════
+        // BOOT SEQUENCE
+        // ═══════════════════════════════════════════
+        function runBootSequence() {
+            const lines = [
+                '[BOOT] BIOS POST ......... OK',
+                '[BOOT] Memory Test ........ 16384 MB VERIFIED',
+                '[BOOT] Storage ........... NVMe SSD DETECTED',
+                '[BOOT] Network Adapter ... INTEL I219-V LINK UP',
+                '',
+                '[LOAD] Kernel ............ 6.1.7601.24214',
+                '[LOAD] System Services ... INITIALIZING',
+                '[LOAD] Security Modules ... AES-256 ENCRYPTED',
+                '',
+                '[AUTH] Identity ........... ADMIN@CORP.SYS',
+                '[AUTH] Clearance ......... LEVEL 3 — GRANTED',
+                '',
+                '[NET ] DHCP Lease ........ 192.168.1.' + (Math.floor(Math.random()*200)+10),
+                '[NET ] Gateway ........... 192.168.1.1',
+                '[NET ] DNS ............... 8.8.8.8, 8.8.4.4',
+                '[NET ] VPN Tunnel ......... AES-256-GCM ACTIVE',
+                '',
+                '[SCAN] Port Audit ........ ALL CLEAR',
+                '[SCAN] Threat Analysis .... 0 ANOMALIES DETECTED',
+                '',
+                '[SYS ] Diagnostic Engine .. LOADED',
+                '[SYS ] Protocol Module ... v4.2.1 READY',
+                '',
+                '> SYS://DIAG INITIALIZED — AWAITING TARGET SELECTION_',
+            ];
+
+            const el = document.getElementById('boot-text');
+            let lineIdx = 0;
+
+            function typeLine() {
+                if (lineIdx >= lines.length) {
+                    setTimeout(() => {
+                        document.getElementById('boot-overlay').classList.add('fade-out');
+                        setTimeout(() => {
+                            document.getElementById('boot-overlay').style.display = 'none';
+                        }, 800);
+                    }, 600);
+                    return;
+                }
+                const line = lines[lineIdx];
+                const div = document.createElement('div');
+                div.style.opacity = '0';
+                el.appendChild(div);
+
+                if (line === '') {
+                    div.innerHTML = '&nbsp;';
+                    div.style.opacity = '0.3';
+                    lineIdx++;
+                    setTimeout(typeLine, 80);
+                    return;
+                }
+
+                let charIdx = 0;
+                const cursor = document.createElement('span');
+                cursor.className = 'boot-cursor';
+
+                function typeChar() {
+                    if (charIdx >= line.length) {
+                        cursor.remove();
+                        div.style.opacity = line.startsWith('[BOOT]') || line.startsWith('[LOAD]') || line.startsWith('[AUTH]')
+                            || line.startsWith('[NET ]') || line.startsWith('[SCAN]') || line.startsWith('[SYS ]')
+                            ? '0.8' : '1';
+                        div.style.opacity = line.startsWith('> ') ? '1' : div.style.opacity;
+                        lineIdx++;
+                        setTimeout(typeLine, line.startsWith('>') ? 300 : 50);
+                        return;
+                    }
+                    div.textContent = line.substring(0, charIdx + 1);
+                    div.appendChild(cursor);
+                    charIdx++;
+                    setTimeout(typeChar, line.startsWith('>') ? 40 : 12);
+                }
+
+                typeChar();
+            }
+
+            typeLine();
+        }
+
+        // ═══════════════════════════════════════════
+        // MATRIX RAIN
+        // ═══════════════════════════════════════════
+        function initMatrixRain() {
+            const canvas = document.getElementById('matrix-bg');
+            const ctx = canvas.getContext('2d');
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*(){}[]|;:<>,.?/~`ﾊﾐﾋｰｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍ';
+            const fontSize = 14;
+            const columns = Math.floor(canvas.width / fontSize);
+            const drops = Array(columns).fill(1);
+
+            function draw() {
+                ctx.fillStyle = 'rgba(2, 4, 8, 0.05)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = '#00ff41';
+                ctx.font = fontSize + 'px JetBrains Mono';
+
+                for (let i = 0; i < drops.length; i++) {
+                    const text = chars[Math.floor(Math.random() * chars.length)];
+                    const x = i * fontSize;
+                    const y = drops[i] * fontSize;
+
+                    ctx.globalAlpha = Math.random() * 0.5 + 0.1;
+                    ctx.fillText(text, x, y);
+
+                    if (y > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    drops[i]++;
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            setInterval(draw, 50);
+        }
+
+        // ═══════════════════════════════════════════
+        // DATA TICKER
+        // ═══════════════════════════════════════════
+        function initTicker() {
+            const track = document.getElementById('ticker-track');
+            const hexChars = '0123456789ABCDEF';
+            let data = '';
+
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 60; j++) {
+                    data += Array(8).fill(0).map(() => hexChars[Math.floor(Math.random()*16)]).join('') + ' ';
+                    if (j % 4 === 3) data += '  ';
+                }
+            }
+
+            track.textContent = data;
+        }
+
+        // ═══════════════════════════════════════════
+        // HEX DUMP
+        // ═══════════════════════════════════════════
+        function generateHexDump() {
+            const el = document.getElementById('hex-dump');
+            const hexChars = '0123456789ABCDEF';
+            let html = '';
+            for (let row = 0; row < 6; row++) {
+                const addr = (0x7FF0 + row * 16).toString(16).toUpperCase();
+                html += `<div><span class="addr">${addr}:</span> `;
+                for (let col = 0; col < 16; col++) {
+                    const val = hexChars[Math.floor(Math.random()*16)] + hexChars[Math.floor(Math.random()*16)];
+                    const cls = Math.random() > 0.85 ? 'highlight' : '';
+                    html += `<span class="${cls}">${val}</span> `;
+                }
+                html += '</div>';
+            }
+            el.innerHTML = html;
+        }
+
+        // ═══════════════════════════════════════════
+        // NETWORK LOG (LIVE)
+        // ═══════════════════════════════════════════
+        function addNetworkLog() {
+            const el = document.getElementById('network-log');
+            const types = ['SYN', 'ACK', 'PSH', 'FIN', 'RST', 'DNS', 'TCP', 'UDP', 'ARP', 'ICMP'];
+            const ips = ['192.168.1.1', '10.0.0.5', '8.8.8.8', '172.16.0.1', '192.168.1.105', '10.0.0.1'];
+            const ports = [80, 443, 53, 3389, 445, 8080, 22, 25, 587, 993];
+
+            const now = new Date();
+            const ts = now.toTimeString().substring(0, 8) + '.' + String(now.getMilliseconds()).padStart(3, '0');
+
+            const type = types[Math.floor(Math.random() * types.length)];
+            const srcIP = ips[Math.floor(Math.random() * ips.length)];
+            const dstIP = ips[Math.floor(Math.random() * ips.length)];
+            const port = ports[Math.floor(Math.random() * ports.length)];
+            const bytes = Math.floor(Math.random() * 2048);
+
+            const line = document.createElement('div');
+            line.className = 'net-line';
+            line.innerHTML = `<span class="net-time">${ts}</span><span class="net-type">${type}</span><span class="net-data">${srcIP}:${port} > ${dstIP} [${bytes}B]</span>`;
+
+            el.appendChild(line);
+            while (el.children.length > 6) {
+                el.removeChild(el.firstChild);
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        // STATUS BAR LIVE DATA
+        // ═══════════════════════════════════════════
+        function updateStatusBar() {
+            document.getElementById('sb-mem').textContent = (Math.random() * 6 + 4).toFixed(1) + ' GB';
+            document.getElementById('sb-cpu').textContent = Math.floor(Math.random() * 30 + 5) + '%';
+            document.getElementById('sb-net').textContent = (Math.random() * 500 + 10).toFixed(1) + ' KB/s';
+            document.getElementById('pkt-counter').textContent = Math.floor(Math.random() * 9000 + 1000);
+            document.getElementById('thr-counter').textContent = Math.floor(Math.random() * 200 + 50);
+
+            const threats = ['LOW', 'LOW', 'LOW', 'LOW', 'MEDIUM', 'LOW', 'LOW'];
+            document.getElementById('sb-threat').textContent = threats[Math.floor(Math.random() * threats.length)];
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('header-clock').textContent = now.toTimeString().substring(0, 8);
+        }
+
+        // ═══════════════════════════════════════════
+        // INIT SIDEBAR & CORE LOGIC
+        // ═══════════════════════════════════════════
+        function init() {
+            const listContainer = document.getElementById("issue-list");
+            troubleshootingData.forEach((issue, index) => {
+                const btn = document.createElement("button");
+                btn.className = `issue-btn ${index === 0 ? 'active' : ''}`;
+                btn.innerHTML = `<span class="issue-icon">${issue.icon}</span><span>${issue.title}</span>`;
+                btn.onclick = () => selectIssue(index);
+                listContainer.appendChild(btn);
+            });
+            selectIssue(0);
+
+            // Start live data feeds
+            setInterval(addNetworkLog, 1500);
+            setInterval(updateStatusBar, 2000);
+            setInterval(updateClock, 1000);
+            setInterval(generateHexDump, 8000);
+            updateClock();
+        }
+
+        function selectIssue(index) {
+            currentIssueIndex = index;
+            completedSteps.clear();
+
+            const buttons = document.querySelectorAll(".issue-btn");
+            buttons.forEach((btn, i) => btn.classList.toggle("active", i === index));
+
+            const current = troubleshootingData[index];
+            document.getElementById("current-title").innerText = `// ${current.title.toUpperCase()}`;
+            document.getElementById("current-desc").innerText = current.desc;
+            document.getElementById("step-badge").textContent = `0 / ${current.steps.length}`;
+
+            const checklist = document.getElementById("checklist");
+            checklist.innerHTML = "";
+            current.steps.forEach((step, stepIdx) => {
+                const li = document.createElement("li");
+                li.className = "checklist-item";
+                li.innerHTML = `
+                    <input type="checkbox" class="custom-checkbox" id="step-${stepIdx}" onchange="toggleStep(${stepIdx})">
+                    <div class="step-num"><span class="num-text">${String(stepIdx + 1).padStart(2, '0')}</span></div>
+                    <label for="step-${stepIdx}">${step}</label>
+                `;
+                li.addEventListener('click', function(e) {
+                    if (e.target.tagName !== 'INPUT') document.getElementById(`step-${stepIdx}`).click();
+                });
+                checklist.appendChild(li);
+            });
+
+            const cmdSection = document.getElementById("commands-section");
+            const cmdChips = document.getElementById("command-chips");
+            cmdChips.innerHTML = "";
+
+            if (current.commands.length > 0) {
+                cmdSection.style.display = "block";
+                current.commands.forEach((cmd, idx) => {
+                    const chip = document.createElement("span");
+                    chip.className = "cmd-chip";
+                    chip.innerHTML = `<span class="prompt-prefix">C:\\&gt;</span> ${escapeHtml(cmd)}`;
+                    chip.onclick = (e) => { e.stopPropagation(); copyCommand(cmd, chip); };
+                    cmdChips.appendChild(chip);
+                });
+            } else {
+                cmdSection.style.display = "none";
+            }
+
+            updateProgress();
+            updateNotes();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function toggleStep(stepIdx) {
+            const checkbox = document.getElementById(`step-${stepIdx}`);
+            const parent = checkbox.closest('.checklist-item');
+
+            if (checkbox.checked) {
+                completedSteps.add(stepIdx);
+                parent.classList.add("completed");
+            } else {
+                completedSteps.delete(stepIdx);
+                parent.classList.remove("completed");
+            }
+
+            updateProgress();
+            updateNotes();
+        }
+
+        function updateProgress() {
+            const total = troubleshootingData[currentIssueIndex].steps.length;
+            const current = completedSteps.size;
+            const percent = Math.round((current / total) * 100);
+
+            const bar = document.getElementById("progress-bar");
+            bar.style.width = `${percent}%`;
+            bar.className = `progress-fill${percent === 100 ? ' complete' : ''}`;
+            document.getElementById("progress-percent").innerText = `${percent}%`;
+            document.getElementById("step-badge").textContent = `${current} / ${total}`;
+        }
+
+        function updateNotes() {
+            const issue = troubleshootingData[currentIssueIndex];
+            let notes = `[INCIDENT]   : ${issue.title}\n`;
+            notes += `[TIMESTAMP]  : ${new Date().toLocaleString()}\n`;
+            notes += `[SESSION]    : 0x${Math.random().toString(16).substr(2, 8).toUpperCase()}\n`;
+            notes += `\n[DIAG LOG]:\n`;
+
+            if (completedSteps.size === 0) {
+                notes += `  > Diagnostic initiated. Awaiting input...\n`;
+            } else {
+                let idx = 0;
+                completedSteps.forEach(stepIdx => {
+                    notes += `  [${String(stepIdx + 1).padStart(2, '0')}] OK  ${issue.steps[stepIdx]}\n`;
+                });
+            }
+
+            const total = issue.steps.length;
+            const status = completedSteps.size === total ? 'RESOLVED' : 'IN PROGRESS';
+            notes += `\n[PROGRESS]   : ${completedSteps.size}/${total}\n`;
+            notes += `[STATUS]     : ${status}`;
+
+            document.getElementById("ticket-notes").value = notes;
+        }
+
+        function copyCommand(cmd, chipEl) {
+            navigator.clipboard.writeText(cmd).then(() => {
+                chipEl.classList.add('copied');
+                showToast(`COPIED: ${cmd}`);
+                setTimeout(() => chipEl.classList.remove('copied'), 1500);
+            });
+        }
+
+        function copyNotes() {
+            const notes = document.getElementById("ticket-notes").value;
+            navigator.clipboard.writeText(notes);
+            showToast("INCIDENT LOG EXPORTED TO CLIPBOARD");
+        }
+
+        function resetIssue() {
+            completedSteps.clear();
+            document.querySelectorAll('.custom-checkbox').forEach(cb => {
+                cb.checked = false;
+                cb.closest('.checklist-item').classList.remove('completed');
+            });
+            updateProgress();
+            updateNotes();
+            showToast("DIAGNOSTIC RESET COMPLETE");
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            document.getElementById("toast-msg").textContent = message;
+            toast.classList.add("show");
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove("show"), 2500);
+        }
+
+        // ═══ START ═══
+        window.onload = function() {
+            initMatrixRain();
+            initTicker();
+            generateHexDump();
+            runBootSequence();
+            setTimeout(init, 3500);
+        };
+    </script>
+</body>
+</html>
